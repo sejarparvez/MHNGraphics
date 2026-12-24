@@ -5,6 +5,7 @@ export const QUERY_KEYS = {
   PAYMENT_REPORT: 'Payment Report',
   USER_DASHBOARD: 'User Dashboard',
   APPLICATION_DURATION: 'Application Duration',
+  APPLICATION_FEE: 'Application Fee',
   USER_LIST: 'User List',
   COMMENT_LIST: 'Comment List',
   PAYMENT_ANALYTICS: 'Payment Analytics',

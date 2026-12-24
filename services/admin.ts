@@ -61,6 +61,53 @@ export function useFetchDuration() {
   });
 }
 
+export interface ApplicationFeeSettings {
+  bkashFeeEnabled: boolean;
+  amount: number;
+}
+
+export function useFetchApplicationFee() {
+  return useQuery({
+    queryKey: [QUERY_KEYS.APPLICATION_FEE],
+    queryFn: async () => {
+      const response = await axios.get<ApplicationFeeSettings>(
+        '/api/admin/application-fee',
+      );
+      return response.data;
+    },
+  });
+}
+
+export function useUpdateApplicationFee() {
+  const queryClient = useQueryClient();
+
+  const mutation = useMutation({
+    mutationFn: async (settings: ApplicationFeeSettings) => {
+      const updatePromise = apiClient
+        .patch<ApplicationFeeSettings>('/api/admin/application-fee', settings)
+        .then((res) => res.data);
+
+      return toast.promise(updatePromise, {
+        loading: 'Updating admission fee settings...',
+        success: 'Admission fee settings updated successfully 🎉',
+        error: (error) =>
+          axios.isAxiosError(error)
+            ? error.response?.data?.message || 'Failed to update settings ❌'
+            : 'Something went wrong. Please try again.',
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.APPLICATION_FEE] });
+    },
+  });
+
+  return {
+    updateApplicationFee: (settings: ApplicationFeeSettings) =>
+      mutation.mutateAsync(settings),
+    isUpdating: mutation.isPending,
+  };
+}
+
 export function useUserStatusUpdate() {
   const queryClient = useQueryClient();
   return useMutation({

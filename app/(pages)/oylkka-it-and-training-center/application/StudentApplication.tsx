@@ -43,7 +43,7 @@ import { Separator } from '@/components/ui/separator';
 import { bangladeshDistricts } from '@/constant/District';
 import { ApplicationSchema } from '@/lib/Schemas';
 import { cn } from '@/lib/utils';
-import { useFetchDuration } from '@/services/admin';
+import { useFetchApplicationFee, useFetchDuration } from '@/services/admin';
 import { useSubmitApplication } from '@/services/application';
 import 'react-datepicker/dist/react-datepicker.css';
 import { useForm } from 'react-hook-form';
@@ -72,7 +72,12 @@ const generateSessionOptions = (): string[] => {
 export function StudentApplicationForm() {
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const { isLoading, data, isError } = useFetchDuration();
+  const { data: feeSettings } = useFetchApplicationFee();
   const { submitApplication, isSubmitting } = useSubmitApplication();
+
+  const chargeFee = feeSettings
+    ? feeSettings.bkashFeeEnabled && feeSettings.amount > 0
+    : true;
 
   const form = useForm<z.infer<typeof ApplicationSchema>>({
     resolver: zodResolver(ApplicationSchema),
@@ -854,24 +859,36 @@ export function StudentApplicationForm() {
                     />
                   </div>
                 </div>
-                <div>
-                  <h2 className='mb-2 text-xl font-semibold'>
-                    Payment Information
-                  </h2>
-                  <Separator className='mb-4' />
-                </div>
+                {chargeFee && (
+                  <div>
+                    <h2 className='mb-2 text-xl font-semibold'>
+                      Payment Information
+                    </h2>
+                    <Separator className='mb-4' />
+                  </div>
+                )}
               </div>
               <div className='border-primary rounded-sm border p-2'>
-                <p className='text-muted-foreground text-sm'>
-                  <span className='text-primary font-semibold'>Note:</span> You
-                  will be redirected to the payment gateway to complete your
-                  payment of{' '}
-                  <span className='text-foreground font-semibold'>৳100</span>.{' '}
-                  <br />
-                  <span className='font-medium text-red-600'>
-                    Application fees are non-refundable.
-                  </span>
-                </p>
+                {chargeFee ? (
+                  <p className='text-muted-foreground text-sm'>
+                    <span className='text-primary font-semibold'>Note:</span>{' '}
+                    You will be redirected to the payment gateway to complete
+                    your payment of{' '}
+                    <span className='text-foreground font-semibold'>
+                      ৳{feeSettings?.amount ?? 100}
+                    </span>
+                    . <br />
+                    <span className='font-medium text-red-600'>
+                      Application fees are non-refundable.
+                    </span>
+                  </p>
+                ) : (
+                  <p className='text-muted-foreground text-sm'>
+                    <span className='text-primary font-semibold'>Note:</span> No
+                    admission fee is required. You can submit your application
+                    directly.
+                  </p>
+                )}
               </div>
 
               <div className='flex flex-col md:justify-end gap-4 md:flex-row md:gap-10'>

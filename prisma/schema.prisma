@@ -272,6 +272,15 @@ model BkashToken {
   updatedAt DateTime @updatedAt
 }
 
+// ─── Generic Key-Value Settings ───────────────────────────────────────────────
+
+model Setting {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  key       String   @unique
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
 // ============================================
 // QUIZ MODELS
 // ============================================

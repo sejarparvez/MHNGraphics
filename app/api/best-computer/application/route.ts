@@ -5,6 +5,7 @@ import { bkashConfig } from '@/lib/bkash';
 import { validateCsrf } from '@/lib/csrf';
 import Prisma from '@/lib/prisma';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { getAdmissionFeeSettings } from '@/lib/settings';
 import { sendSMS } from '@/lib/sms';
 import { createPayment } from '@/services/bkash';
 import { cleanupUserPendingApplications } from '@/utils/applicationCleanup';
@@ -129,6 +130,9 @@ export async function POST(req: NextRequest) {
     const birthDate = new Date(birthDay);
 
     try {
+      const feeSettings = await getAdmissionFeeSettings();
+      const chargeFee = feeSettings.bkashFeeEnabled && feeSettings.amount > 0;
+
       const newApplication = await Prisma.application.create({
         data: {
           studentName,
@@ -164,17 +168,42 @@ export async function POST(req: NextRequest) {
           imageId: imageUrl.public_id,
           status: 'Pending',
           certificate: 'Pending',
-          applicationFee: 'Pending',
+          applicationFee: chargeFee ? 'Pending' : 'PAID',
           applicationFeeAmount: 0,
-          metadata: {
-            paymentPending: true,
-            paymentMethod: 'BKASH',
-          },
+          metadata: chargeFee
+            ? {
+                paymentPending: true,
+                paymentMethod: 'BKASH',
+              }
+            : {
+                paymentPending: false,
+                paymentMethod: 'NONE',
+                feeWaived: true,
+                submittedAt: new Date().toISOString(),
+              },
         },
       });
 
+      const confirmationMessage = `Dear ${newApplication.studentName}, your application for ${newApplication.course} has been successfully submitted to Oylkka IT. Your Roll No: ${newApplication.roll}. Thank you!`;
+
+      // When the admission fee is disabled, finish without invoking bKash.
+      // Marking applicationFee as PAID keeps cleanupUserPendingApplications from deleting it.
+      if (!chargeFee) {
+        sendSMS(
+          newApplication.mobileNumber ?? '',
+          confirmationMessage,
+          // biome-ignore lint/suspicious/noConsole: this is fine
+        ).catch((err) => console.error('[SMS Failed]', err));
+
+        return NextResponse.json({
+          message: 'Application submitted successfully',
+          applicationId: newApplication.id,
+          paymentMethod: 'NONE',
+        });
+      }
+
       const paymentDetails = {
-        amount: 100,
+        amount: feeSettings.amount,
         callbackURL: `${myUrl}/api/best-computer/application/callback?applicationId=${newApplication.id}&userId=${newApplication.userId}`,
         userId: newApplication.userId,
         applicationId: newApplication.id,
@@ -218,7 +247,7 @@ export async function POST(req: NextRequest) {
       await Prisma.application.update({
         where: { id: newApplication.id },
         data: {
-          applicationFeeAmount: 100,
+          applicationFeeAmount: feeSettings.amount,
           metadata: {
             ...currentMetadata,
             paymentInitiated: true,
@@ -228,10 +257,10 @@ export async function POST(req: NextRequest) {
         },
       });
 
-      // 👇 Fire-and-forget SMS after successful payment confirmation
+      // 👇 Fire-and-forget SMS confirmation
       sendSMS(
         newApplication.mobileNumber ?? '',
-        `Dear ${newApplication.studentName}, Your application to Oylkka IT for ${newApplication.course} has been received. Roll: ${newApplication.roll}`,
+        confirmationMessage,
         // biome-ignore lint/suspicious/noConsole: this is fine
       ).catch((err) => console.error('[SMS Failed]', err));
 

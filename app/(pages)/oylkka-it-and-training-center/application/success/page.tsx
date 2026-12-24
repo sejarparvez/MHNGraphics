@@ -1,16 +1,21 @@
 'use client';
 
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { Suspense } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
-export default function ApplicationSuccessPage() {
+function ApplicationSuccessContent() {
+  const searchParams = useSearchParams();
+  const noPayment = searchParams.get('noPayment') === '1';
+
   return (
     <div className='container mx-auto flex min-h-[60vh] items-center justify-center py-10'>
       <Card className='mx-auto w-full max-w-lg text-center'>
         <CardHeader>
           <CardTitle className='text-3xl font-bold text-green-600'>
-            Payment Successful!
+            {noPayment ? 'Application Submitted!' : 'Payment Successful!'}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -27,5 +32,13 @@ export default function ApplicationSuccessPage() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+export default function ApplicationSuccessPage() {
+  return (
+    <Suspense fallback={null}>
+      <ApplicationSuccessContent />
+    </Suspense>
   );
 }
