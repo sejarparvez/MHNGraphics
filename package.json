@@ -2,6 +2,7 @@
   "name": "Oylkka It",
   "version": "0.1.1",
   "type": "module",
+  "packageManager": "bun@1.4.5",
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
@@ -76,8 +77,8 @@
     "react-dom": "19.2.4",
     "react-fast-marquee": "^1.6.5",
     "react-hook-form": "^7.71.1",
-    "react-icons": "^5.5.0",
-    "react-share": "^5.2.2",
+    "react-icons": "5.5.0",
+    "react-share": "5.2.2",
     "react-to-print": "^3.2.0",
     "recharts": "^2.13.3",
     "shadcn": "^4.6.0",
