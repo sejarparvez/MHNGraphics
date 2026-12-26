@@ -128,7 +128,7 @@ export const formSchema = z.object({
 
   education: z.string().trim().min(1, 'Education is required'),
 
-  transactionId: z.string().trim().min(1, 'Transaction ID is required'),
+  transactionId: z.string().trim().optional(),
 
   board: z.string().trim().min(1, 'Education board is required'),
 
@@ -205,7 +205,7 @@ export function StudentApplicationForm({
       gender: application.gender,
       maritalStatus: application.maritalStatus,
       bloodGroup: application.bloodGroup,
-      transactionId: application.transactionId,
+      transactionId: application.transactionId ?? '',
       religion: application.religion,
       nationality: application.nationality,
       nid: application.nid,
@@ -953,7 +953,7 @@ export function StudentApplicationForm({
                       name='transactionId'
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>TransactionID</FormLabel>
+                          <FormLabel>Transaction ID (Optional)</FormLabel>
                           <FormControl>
                             <Input
                               placeholder='TransactionID'

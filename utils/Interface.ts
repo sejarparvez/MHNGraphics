@@ -157,7 +157,7 @@ export interface UserApplication {
   course: string;
   pc: 'laptop' | 'pc' | 'no' | undefined;
   email: string;
-  transactionId: string;
+  transactionId?: string | null;
   fatherOccupation: string;
   maritalStatus: 'Single' | 'Married' | 'Divorced' | 'Widowed';
   roll: number;
